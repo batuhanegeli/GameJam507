@@ -118,6 +118,7 @@ bool UGDDCinematicWidget::Play(const FString& FilePath)
 		Sound->bIsUISound = true;               // audible while the game is paused under the video
 		Sound->SetTickableWhenPaused(true);     // the component feeds the audio from its tick
 		Sound->SetMediaPlayer(Player);
+		Sound->SetEnableEnvelopeFollowing(true); // lets the log show that audio is really flowing
 		Sound->RegisterComponentWithWorld(World);
 		Sound->Start();
 	}
@@ -180,6 +181,22 @@ void UGDDCinematicWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 	{
 		Finish(FadeReason);
 		return;
+	}
+
+	// Feed the video's audio to the sound component every frame ourselves: a component created at runtime without
+	// an owner actor is not guaranteed to tick (and the game is paused under the video)
+	if (Sound && !FParse::Param(FCommandLine::Get(), TEXT("gddnoaudiofix")))
+	{
+		if (!Sound->IsActive()) { Sound->Start(); }
+		Sound->UpdatePlayer();
+	}
+	if (Sound) { AudioPeak = FMath::Max(AudioPeak, Sound->GetEnvelopeValue()); }
+	if (bOpened && !bAudioLogged && Age > 4.f && Player)
+	{
+		bAudioLogged = true;
+		UE_LOG(LogGDD, Log, TEXT("Cinematic audio: tracks=%d selected=%d sound=%s active=%d tickRegistered=%d peak=%.3f"),
+			Player->GetNumTracks(EMediaPlayerTrack::Audio), Player->GetSelectedTrack(EMediaPlayerTrack::Audio),
+			Sound ? TEXT("yes") : TEXT("no"), Sound ? Sound->IsActive() : 0, Sound ? Sound->PrimaryComponentTick.IsTickFunctionRegistered() : 0, AudioPeak);
 	}
 
 	if (!bSizeSet && Player && Video)

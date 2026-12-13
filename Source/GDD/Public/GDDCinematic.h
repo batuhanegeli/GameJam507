@@ -83,6 +83,8 @@ private:
 	bool bOpened = false;
 	bool bFinished = false;
 	bool bSizeSet = false;
+	bool bAudioLogged = false;
+	float AudioPeak = 0.f;
 };
 
 /**
