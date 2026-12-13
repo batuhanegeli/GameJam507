@@ -183,13 +183,6 @@ void UGDDCinematicWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 		return;
 	}
 
-	// Feed the video's audio to the sound component every frame ourselves: a component created at runtime without
-	// an owner actor is not guaranteed to tick (and the game is paused under the video)
-	if (Sound && !FParse::Param(FCommandLine::Get(), TEXT("gddnoaudiofix")))
-	{
-		if (!Sound->IsActive()) { Sound->Start(); }
-		Sound->UpdatePlayer();
-	}
 	if (Sound) { AudioPeak = FMath::Max(AudioPeak, Sound->GetEnvelopeValue()); }
 	if (bOpened && !bAudioLogged && Age > 4.f && Player)
 	{
@@ -357,7 +350,8 @@ void UGDDCinematicSubsystem::PlayThenOpenLevel(FName LevelName, const FString& M
 		PC->SetIgnoreLookInput(true);
 		if (PC->PlayerCameraManager)
 		{
-			PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, ScreenFadeTime, FLinearColor::Black, true, true);
+			// Picture only: bShouldFadeAudio must stay false, it would silence all audio (incl. the video) while held
+			PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, ScreenFadeTime, FLinearColor::Black, false, true);
 		}
 	}
 	FTimerHandle H;
